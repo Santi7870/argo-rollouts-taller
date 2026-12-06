@@ -1,0 +1,50 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: canary-rollout
+  namespace: taller-rollouts
+spec:
+  replicas: 5
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: canary-app
+  template:
+    metadata:
+      labels:
+        app: canary-app
+    spec:
+      containers:
+      - name: web
+        image: udla-rollouts:v1
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 80
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 2
+          periodSeconds: 5
+  strategy:
+    canary:
+      maxSurge: 1
+      maxUnavailable: 0
+      steps:
+      - setWeight: 20
+      - pause:
+          duration: 5m
+      - pause: {}
+      - setWeight: 40
+      - pause:
+          duration: 5m
+      - pause: {}
+      - setWeight: 60
+      - pause:
+          duration: 5m
+      - pause: {}
+      - setWeight: 80
+      - pause:
+          duration: 5m
+      - pause: {}
+      - setWeight: 100
